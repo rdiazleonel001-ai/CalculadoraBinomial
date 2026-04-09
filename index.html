@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Calculadora Binomial Pro - Comisión 1</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --primary: #4f46e5;
+        --primary-hover: #4338ca;
+        --bg-color: #f3f4f6;
+        --card-bg: #ffffff;
+        --text-main: #1f2937;
+        --text-muted: #4b5563;
+        --border-color: #d1d5db;
+        --result-bg: #f8fafc;
+        --result-border: #4f46e5;
+      }
+
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px;
+      }
+
+      .container {
+        background: var(--card-bg);
+        padding: 32px;
+        border-radius: 20px;
+        width: 100%;
+        max-width: 420px;
+        box-shadow:
+          0 20px 25px -5px rgba(0, 0, 0, 0.1),
+          0 10px 10px -5px rgba(0, 0, 0, 0.04);
+      }
+
+      h2 {
+        margin: 0 0 24px 0;
+        font-size: 1.5rem;
+        font-weight: 600;
+        text-align: center;
+        color: var(--text-main);
+      }
+
+      .input-group {
+        margin-bottom: 18px;
+      }
+
+      label {
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+      }
+
+      input {
+        width: 100%;
+        padding: 12px;
+        font-family: inherit;
+        font-size: 1rem;
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        box-sizing: border-box;
+        background-color: #ffffff;
+        transition: all 0.2s ease;
+      }
+
+      input:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+      }
+
+      button {
+        width: 100%;
+        padding: 14px;
+        margin-top: 10px;
+        background-color: var(--primary);
+        color: white;
+        font-size: 1rem;
+        font-weight: 600;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      button:hover {
+        background-color: var(--primary-hover);
+        transform: translateY(-1px);
+      }
+      button:active {
+        transform: translateY(0);
+      }
+
+      .resultado {
+        margin-top: 24px;
+        padding: 20px;
+        background-color: var(--result-bg);
+        border: 1px solid #e2e8f0;
+        border-left: 5px solid var(--result-border);
+        border-radius: 12px;
+        animation: slideUp 0.3s ease-out;
+      }
+
+      .res-item {
+        margin-bottom: 15px;
+      }
+      .res-item:last-child {
+        margin-bottom: 0;
+      }
+
+      .res-label {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.025em;
+      }
+
+      .res-value {
+        font-family: monospace;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--primary);
+        display: block;
+        margin-top: 2px;
+      }
+
+      @keyframes slideUp {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h2>Calculadora Binomial</h2>
+
+      <div class="input-group">
+        <label for="p">Probabilidad de Éxito [0 a 1] (p) </label>
+        <input type="number" id="p" step="0.01" min="0" max="1" value="0.1" />
+      </div>
+
+      <div class="input-group">
+        <label for="n">Usuarios Totales (n)</label>
+        <input type="number" id="n" value="120" min="1" />
+      </div>
+
+      <div class="input-group">
+        <label for="k">Usuarios Activos (k)</label>
+        <input type="number" id="k" value="20" min="0" />
+      </div>
+
+      <button onclick="calcular()">Calcular Resultados</button>
+
+      <div id="res" class="resultado" style="display: none">
+        <div class="res-item">
+          <span class="res-label">Probabilidad exacta (k fijo)</span>
+          <span class="res-value" id="exacto"></span>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 12px 0" />
+
+        <div class="res-item">
+          <span class="res-label">Probabilidad acumulada (k o menos)</span>
+          <span class="res-value" id="menos"></span>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 12px 0" />
+
+        <div class="res-item">
+          <span class="res-label">Probabilidad acumulada (k o más)</span>
+          <span class="res-value" id="mas"></span>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function formulaBinomial(n, k, p) {
+        if (k < 0 || k > n) return 0;
+
+        let resComb = 1;
+        let k_limit = Math.min(k, n - k);
+
+        for (let i = 1; i <= k_limit; i++) {
+          resComb = (resComb * (n - i + 1)) / i;
+        }
+
+        return resComb * Math.pow(p, k) * Math.pow(1 - p, n - k);
+      }
+
+      function calcular() {
+        const p = parseFloat(document.getElementById("p").value);
+        const n = parseInt(document.getElementById("n").value);
+        const k = parseInt(document.getElementById("k").value);
+
+        if (isNaN(p) || isNaN(n) || isNaN(k)) {
+          alert("Por favor, completa todos los campos correctamente.");
+          return;
+        }
+
+        if (p < 0 || p > 1) {
+          alert("La probabilidad p debe estar entre 0 y 1.");
+          return;
+        }
+
+        if (k > n) {
+          alert("k no puede ser mayor que n.");
+          return;
+        }
+
+        let probExacta = formulaBinomial(n, k, p);
+
+        let probMenos = 0;
+        for (let i = 0; i <= k; i++) {
+          probMenos += formulaBinomial(n, i, p);
+        }
+
+        let probMas = 0;
+        for (let i = k; i <= n; i++) {
+          probMas += formulaBinomial(n, i, p);
+        }
+
+        document.getElementById("res").style.display = "block";
+        document.getElementById("exacto").innerText = probExacta.toFixed(10);
+        document.getElementById("menos").innerText = probMenos.toFixed(10);
+        document.getElementById("mas").innerText = probMas.toFixed(10);
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const inputs = document.querySelectorAll("input");
+        inputs.forEach((input) => {
+          input.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") calcular();
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
